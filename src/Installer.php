@@ -44,7 +44,7 @@ final class Installer
             ReminderTask::TASK_NAME,
             DAY_TIMESTAMP,
             [
-                'comment' => 'Avisa a los usuarios LDAP cuya contraseña caduca pronto',
+                'comment' => 'Warns LDAP users whose password is about to expire',
                 'param'   => ReminderTask::DEFAULT_WINDOW,
                 'state'   => CronTask::STATE_WAITING,
                 'mode'    => CronTask::MODE_EXTERNAL,
@@ -180,7 +180,7 @@ final class Installer
             'entities_id'   => 0,
             'itemtype'      => 'User',
             'event'         => ReminderTask::EVENT,
-            'comment'       => 'Creada por el plugin ldappwdreminder. Inactiva por defecto: revísela y actívela.',
+            'comment'       => 'Created by the ldappwdreminder plugin. Inactive by default: review it and activate it.',
             'is_recursive'  => 1,
             'is_active'     => 0,
             'date_mod'      => $now,

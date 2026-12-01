@@ -68,14 +68,14 @@ final class LdapReader
     public function read(): Generator
     {
         if (!function_exists('ldap_connect')) {
-            throw new RuntimeException('La extensión PHP ldap no está disponible.');
+            throw new RuntimeException('The PHP ldap extension is not available.');
         }
 
         // GLPI la documenta como Connection|bool: false si falla. Acepta el array de campos de glpi_authldaps.
         $ds = AuthLDAP::tryToConnectToServer($this->directory->fields, '', '');
         if (!$ds instanceof Connection) {
             throw new RuntimeException(sprintf(
-                'No se pudo conectar al directorio LDAP "%s" (id %d).',
+                'Could not connect to the LDAP directory "%s" (id %d).',
                 (string) ($this->directory->fields['name'] ?? ''),
                 (int) $this->directory->getID()
             ));
@@ -194,7 +194,7 @@ final class LdapReader
     private function searchError(Connection $ds, string $baseDn, string $filter): string
     {
         return sprintf(
-            'La búsqueda LDAP falló (base "%s", filtro "%s"): %s',
+            'The LDAP search failed (base "%s", filter "%s"): %s',
             $baseDn,
             $filter,
             ldap_error($ds)

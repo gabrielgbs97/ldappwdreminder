@@ -1,5 +1,5 @@
 <?php
-// Arranca el kernel de GLPI (igual que front/cron.php) y ejecuta el script PHP pasado como argumento.
+// Boots the GLPI kernel (like front/cron.php) and runs the PHP script given as an argument.
 //   podman exec ldappwd-glpi11 php /var/www/glpi/plugins/ldappwdreminder/tests/e2e/boot.php <script.php>
 declare(strict_types=1);
 

@@ -1,5 +1,5 @@
 <?php
-// Activa las notificaciones por correo, la notificación del plugin y desactiva la simulación.
+// Enables email notifications and the plugin notification, and switches simulation off.
 global $DB;
 Config::setConfigurationValues('core', [
     'use_notifications'     => 1,
@@ -9,4 +9,4 @@ Config::setConfigurationValues('core', [
 ]);
 $DB->update('glpi_notifications', ['is_active' => 1], ['event' => 'ldapUserPwdExpiresReminder']);
 Config::setConfigurationValues('plugin:ldappwdreminder', ['simulation' => '0']);
-echo "Envío activado.\n";
+echo "Sending enabled.\n";

@@ -1,14 +1,14 @@
 #!/bin/sh
-# Descarga PHPUnit y PHPStan como PHARs a .cache/tools/, sin Composer.
+# Downloads PHPUnit and PHPStan as PHARs into .cache/tools/, without Composer.
 #
-#   tools/fetch-tools.sh            # descarga lo que falte
-#   tools/fetch-tools.sh --update   # vuelve a descargar PHPUnit (para tomar una 11.5.x más nueva)
+#   tools/fetch-tools.sh            # downloads whatever is missing
+#   tools/fetch-tools.sh --update   # downloads PHPUnit again (to pick up a newer 11.5.x)
 #
-# - PHPUnit: serie 11.5 FLOTANTE. phar.phpunit.de/phpunit-11.5.phar apunta siempre a la última 11.5.x
-#   (hoy la 11.5.58; cuando salga la 11.5.59 se usará sola en una caché nueva o con --update). Por
-#   ser flotante NO tiene hash fijado; la versión resuelta se guarda en .cache/tools/phpunit.version.
-# - PHPStan: versión y SHA-256 FIJADOS (los hashes se fijaron a partir de la primera descarga, sin
-#   contrastarlos con una firma independiente). Para actualizarlo, cambiar versión y hash aquí.
+# - PHPUnit: FLOATING 11.5 series. phar.phpunit.de/phpunit-11.5.phar always points to the latest
+#   11.5.x (11.5.58 today; when 11.5.59 comes out it is picked up on a fresh cache or with --update).
+#   Being floating it has NO pinned hash; the resolved version is kept in .cache/tools/phpunit.version.
+# - PHPStan: version and SHA-256 PINNED (the hashes were pinned from the first download, without
+#   checking them against an independent signature). To update it, change the version and hash here.
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,20 +29,20 @@ sha256() {
     fi
 }
 
-fetch() { # nombre url sha256
+fetch() { # name url sha256
     file="$DIR/$1.phar"
     if [ -f "$file" ] && [ "$(sha256 "$file")" = "$3" ]; then
         return 0
     fi
-    echo "== Descargando $1"
+    echo "== Downloading $1"
     mkdir -p "$DIR"
     curl -fsSL -o "$file.tmp" "$2"
     got="$(sha256 "$file.tmp")"
     if [ "$got" != "$3" ]; then
         rm -f "$file.tmp"
-        echo "ERROR: el hash de $1 no coincide con el fijado en tools/fetch-tools.sh" >&2
-        echo "  esperado: $3" >&2
-        echo "  obtenido: $got" >&2
+        echo "ERROR: the hash of $1 does not match the one pinned in tools/fetch-tools.sh" >&2
+        echo "  expected: $3" >&2
+        echo "  got:      $got" >&2
         exit 1
     fi
     mv "$file.tmp" "$file"
@@ -54,10 +54,10 @@ fetch_phpunit() {
         return 0
     fi
     mkdir -p "$DIR"
-    # El redirect revela la versión concreta (…/phpunit-11.5.58.phar).
+    # The redirect reveals the exact version (.../phpunit-11.5.58.phar).
     resolved="$(curl -fsSIL -o /dev/null -w '%{url_effective}' "$PHPUNIT_URL")"
     version="$(basename "$resolved" .phar | sed 's/^phpunit-//')"
-    echo "== Descargando PHPUnit $version (serie $PHPUNIT_SERIES)"
+    echo "== Downloading PHPUnit $version ($PHPUNIT_SERIES series)"
     curl -fsSL -o "$file.tmp" "$resolved"
     mv "$file.tmp" "$file"
     echo "$version" > "$DIR/phpunit.version"

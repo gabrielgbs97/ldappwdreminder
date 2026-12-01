@@ -1,10 +1,10 @@
 <?php
-// Crea el directorio LDAP de pruebas (idempotente). La contraseña se cifra con la clave de la instancia.
+// Creates the test LDAP directory (idempotent). The password is encrypted with the instance key.
 global $DB;
 
 $existing = $DB->request(['FROM' => 'glpi_authldaps', 'WHERE' => ['name' => 'ad_test']])->current();
 if ($existing !== null) {
-    echo "Directorio ya existe: id {$existing['id']}\n";
+    echo "Directory already exists: id {$existing['id']}\n";
     return;
 }
 
@@ -31,4 +31,4 @@ $id = $ldap->add([
     'entities_id'          => 0,
     'is_recursive'         => 1,
 ]);
-echo $id ? "Directorio creado: id $id\n" : "ERROR creando el directorio\n";
+echo $id ? "Directory created: id $id\n" : "ERROR creating the directory\n";

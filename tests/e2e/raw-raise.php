@@ -1,5 +1,5 @@
 <?php
-// Lanza el evento SIN el manejador de errores del plugin, para ver si el core emite el aviso.
+// Raises the event WITHOUT the plugin's error handler, to see whether the core emits the notice.
 global $DB;
 $row = $DB->request(['FROM' => 'glpi_users', 'WHERE' => ['name' => 'jperez']])->current();
 $user = new User();
@@ -10,5 +10,5 @@ NotificationEvent::raiseEvent('ldapUserPwdExpiresReminder', $user, [
     'entities_id' => 0, 'ldap_password_expiration' => time() + 86400, 'days_left' => 1, 'ldap_login' => 'jperez',
 ]);
 restore_error_handler();
-echo count($warnings) . " aviso(s) PHP sin el manejador del plugin:\n";
+echo count($warnings) . " PHP notice(s) without the plugin handler:\n";
 foreach ($warnings as $w) { echo "  $w\n"; }

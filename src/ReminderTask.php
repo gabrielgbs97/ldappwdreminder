@@ -69,14 +69,14 @@ final class ReminderTask
 
         $directory = Settings::directory($settings['authldaps_id']);
         if ($directory === null) {
-            throw new RuntimeException('No hay un directorio LDAP activo configurado.');
+            throw new RuntimeException('There is no active LDAP directory configured.');
         }
         $directoryId = (int) $directory->getID();
 
         if (!$simulation && !self::isNotificationActive()) {
             throw new RuntimeException(
-                'No hay ninguna notificación activa para el evento ' . self::EVENT . '. '
-                . 'Actívela en Configuración > Notificaciones o use el modo simulación.'
+                'There is no active notification for the event ' . self::EVENT . '. '
+                . 'Activate it in Setup > Notifications or use simulation mode.'
             );
         }
 
@@ -108,14 +108,14 @@ final class ReminderTask
             $userId = $glpiUsers[strtolower($record['login'])] ?? null;
             if ($userId === null) {
                 $stats['no_glpi_user']++;
-                $task->log(sprintf('Sin usuario GLPI activo: %s', $record['login']));
+                $task->log(sprintf('No active GLPI user: %s', $record['login']));
                 continue;
             }
 
             $user = new User();
             if (!$user->getFromDB($userId) || trim((string) $user->getDefaultEmail()) === '') {
                 $stats['no_email']++;
-                $task->log(sprintf('Sin correo en GLPI: %s', $record['login']));
+                $task->log(sprintf('No email in GLPI: %s', $record['login']));
                 continue;
             }
 
@@ -132,7 +132,7 @@ final class ReminderTask
             if ($simulation) {
                 $stats['simulated']++;
                 $task->log(sprintf(
-                    '[SIMULACIÓN] %s: caduca %s (%d días)',
+                    '[SIMULATION] %s: expires %s (%d days)',
                     $record['login'],
                     date('Y-m-d H:i', $expiresAt),
                     $daysLeft
@@ -146,18 +146,18 @@ final class ReminderTask
                 $stats['notified']++;
             } else {
                 $stats['failed']++;
-                $task->log(sprintf('No se pudo enviar el aviso a %s', $record['login']));
+                $task->log(sprintf('Could not send the notice to %s', $record['login']));
             }
         }
 
         if ($reader->limitExceeded) {
-            $task->log('Aviso: el servidor LDAP cortó el resultado por límite de tamaño; active la paginación.');
+            $task->log('Warning: the LDAP server cut the result at its size limit; enable paging.');
         }
 
         self::log($task, sprintf(
-            '%sleídos %d, en ventana (%d d) %d, enviados %d, simulados %d, ya avisados %d, '
-            . 'sin usuario GLPI %d, sin correo %d, sin caducidad %d, fallidos %d',
-            $simulation ? '[SIMULACIÓN] ' : '',
+            '%sscanned %d, in window (%d d) %d, sent %d, simulated %d, already notified %d, '
+            . 'no GLPI user %d, no email %d, no expiry %d, failed %d',
+            $simulation ? '[SIMULATION] ' : '',
             $stats['scanned'],
             $window,
             $stats['in_window'],

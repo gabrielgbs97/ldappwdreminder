@@ -1,22 +1,22 @@
 #!/bin/sh
-# Entorno de pruebas de extremo a extremo (SOLO pruebas, nunca producción):
-#   - MariaDB 11.8.x con dos bases de datos (glpi11, glpi12), como el despliegue real (glpi-nix.pib.int)
-#   - Samba AD DC (dominio TEST.LOCAL, LDAP sin TLS) con cuentas de prueba, FIJADO por digest SHA-256
-#   - Imágenes oficiales GLPI 11.0.13 (puerto 8011) y 12.0.2 (puerto 8012), con $PLUGIN_DIR montado
-#     como plugin en /var/www/glpi/plugins/ldappwdreminder y tests/e2e en /opt/e2e
+# End-to-end test environment (tests ONLY, never production):
+#   - MariaDB 11.8.x with two databases (glpi11, glpi12)
+#   - Samba AD DC (domain TEST.LOCAL, LDAP without TLS) with test accounts, PINNED by SHA-256 digest
+#   - Official GLPI images 11.0.13 (port 8011) and 12.0.2 (port 8012), with $PLUGIN_DIR mounted as the
+#     plugin at /var/www/glpi/plugins/ldappwdreminder and tests/e2e at /opt/e2e
 #
-# Motor: CONTAINER_ENGINE (por defecto docker; ver tools/lib.sh).
+# Engine: CONTAINER_ENGINE (docker by default; see tools/lib.sh).
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 . "$ROOT/tools/lib.sh"
-# Carpeta que se monta como plugins/ldappwdreminder. Por defecto el repo; tests/e2e/run.sh pasa el
-# contenido del zip empaquetado para probar el artefacto real.
+# Folder mounted as plugins/ldappwdreminder. The repo by default; tests/e2e/run.sh passes the
+# contents of the packaged zip to test the real artifact.
 PLUGIN_DIR="${PLUGIN_DIR:-$ROOT}"
 NET=ldappwd-e2e
-# Serie 11.8 de MariaDB: la etiqueta flota por los parches 11.8.x.
+# MariaDB 11.8 series: the tag floats across the 11.8.x patch releases.
 DB_IMAGE=docker.io/library/mariadb:11.8
-# Samba fijado por digest (no por etiqueta) para que el entorno sea reproducible.
+# Samba pinned by digest (not by tag) so the environment is reproducible.
 SAMBA_IMAGE=docker.io/nowsci/samba-domain@sha256:dc147d93baa6395bf84b6905c0638f27e05783b538bbafa786b37ce965729e2a
 GLPI11=ghcr.io/glpi-project/glpi:11.0.13
 GLPI12=ghcr.io/glpi-project/glpi:12.0.2
@@ -35,7 +35,7 @@ ctr run -d --name ldappwd-ad --network "$NET" --hostname dc1 --privileged \
 
 for spec in "11:$GLPI11:8011" "12:$GLPI12:8012"; do
     major="${spec%%:*}"; rest="${spec#*:}"; image="${rest%:*}"; port="${rest##*:}"
-    # El tag de la imagen lleva ':', por eso se separa el puerto por el último ':'.
+    # The image tag contains ':', so the port is split off at the last ':'.
     ctr run -d --name "ldappwd-glpi$major" --network "$NET" -p "$port:80" \
         -e GLPI_DB_HOST=ldappwd-db -e GLPI_DB_PORT=3306 -e "GLPI_DB_NAME=glpi$major" \
         -e GLPI_DB_USER=glpi -e GLPI_DB_PASSWORD=glpi \
@@ -44,4 +44,4 @@ for spec in "11:$GLPI11:8011" "12:$GLPI12:8012"; do
         "$image" >/dev/null
 done
 
-echo "Arrancado. GLPI 11: http://localhost:8011  GLPI 12: http://localhost:8012  (glpi / glpi)"
+echo "Started. GLPI 11: http://localhost:8011  GLPI 12: http://localhost:8012  (glpi / glpi)"

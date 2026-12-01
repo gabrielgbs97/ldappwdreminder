@@ -1,11 +1,11 @@
 #!/bin/sh
-# Lint (php -l) y tests unitarios (PHPUnit) en PHP 8.2, 8.4 y 8.5 con un motor de contenedores.
+# Lint (php -l) and unit tests (PHPUnit) on PHP 8.2, 8.4 and 8.5 with a container engine.
 #
-#   tools/check.sh            # las tres versiones
-#   tools/check.sh 8.2        # una sola
+#   tools/check.sh            # the three versions
+#   tools/check.sh 8.2        # just one
 #
-# Descarga antes PHPUnit si hace falta (tools/fetch-tools.sh): sin Composer, como PHAR.
-# Motor: CONTAINER_ENGINE (por defecto docker; ver tools/lib.sh).
+# Downloads PHPUnit first if needed (tools/fetch-tools.sh): no Composer, as a PHAR.
+# Engine: CONTAINER_ENGINE (docker by default; see tools/lib.sh).
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,7 +16,7 @@ VERSIONS="${*:-8.2 8.4 8.5}"
 
 for v in $VERSIONS; do
     echo "=== PHP $v"
-    # El repo se monta en solo lectura: la caché de PHPUnit va a /tmp.
+    # The repo is mounted read-only: the PHPUnit cache goes to /tmp.
     ctr run --rm -v "$ROOT":/app:ro -w /app "docker.io/library/php:$v-cli" sh -c '
         php -v | head -1
         status=0
