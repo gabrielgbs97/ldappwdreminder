@@ -1,4 +1,4 @@
-# ldappwdreminder
+# LDAP Password Reminder (ldappwdreminder)
 
 [English](README.md) · **Español**
 
