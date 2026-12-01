@@ -105,14 +105,11 @@ Es un atributo calculado por AD a partir de `pwdLastSet` y la política aplicabl
 
 ### Motor de contenedores
 
-Tests, análisis y e2e se ejecutan en contenedores, sin instalar PHP en la máquina. El motor
-es el comando `docker` **por defecto, sin ninguna detección**. Para usar Podman (porque no hay wrapper de
-`docker`, o porque está fuera del `PATH`) se exporta `CONTAINER_ENGINE` una vez, con un único comando o
-la ruta completa, y después se ejecuta `make` como siempre:
+Todo se ejecuta en contenedores, así que no hace falta PHP. El motor es `docker` por defecto; para
+Podman, se exporta `CONTAINER_ENGINE` (un comando o la ruta completa):
 
 ```
 export CONTAINER_ENGINE=podman                    # o la ruta completa: /ruta/a/podman
-make                                              # o cualquier otro objetivo
 ```
 
 ### Construcción completa
@@ -128,66 +125,6 @@ make analyse         # solo PHPStan
 make package         # solo el zip
 ```
 
-No hace falta nada más que el motor: `zip`, `unzip` y `msgfmt` también se ejecutan en un contenedor (una
-imagen pequeña que se construye con `tools/package.Dockerfile` la primera vez, y necesita red solo
-entonces). Opciones de `tools/build.sh`: `--skip-tests`, `--skip-analysis`, `--versions "8.2"`.
-
-El resultado es `dist/ldappwdreminder-<versión>.zip` (más su `.sha256`). La versión sale de
-`LDAPPWDREMINDER_VERSION` en `setup.php`. El zip es **reproducible** (mismas fuentes, mismo hash) y
-contiene solo lo que GLPI necesita dentro de `plugins/ldappwdreminder/`: `setup.php`, `hook.php`,
-`src/`, `front/`, `locales/` (con los `.mo` compilados desde los `.po`), `README.md`, `README.es.md`,
-`CHANGELOG.md`, `logo.png` y `docs/`. No lleva
-`tests/`, `tools/`, ni nada de git.
-
-### Tests unitarios (PHPUnit)
-
-Sin Composer: PHPUnit y PHPStan se ejecutan como **PHAR**. `tools/fetch-tools.sh` los descarga a
-`.cache/tools/`:
-
-- **PHPUnit, serie 11.5 flotante:** se toma la última 11.5.x (cuando salga la 11.5.59 se usará sola en
-  una caché nueva, o con `tools/fetch-tools.sh --update`). Al flotar no tiene hash fijado; la versión
-  resuelta queda en `.cache/tools/phpunit.version`.
-- **PHPStan, versión y SHA-256 fijados** (el hash se fijó a partir de la primera descarga, sin
-  contrastarlo con una firma independiente). Para actualizarlo se cambian versión y hash en el script.
-
-Los tests están en `tests/Unit/` y cubren la lógica pura (FILETIME, ventana, política anti-duplicados,
-parseo LDAP, paleta del tema y plantilla), sin arrancar GLPI. Se ejecutan en PHP 8.2, 8.4 y 8.5; los de
-escapado LDAP se saltan si la imagen no trae `ext-ldap`. `tests/bootstrap.php` trae su propio autoloader
-PSR-4.
-
-### Análisis estático (PHPStan)
-
-`tools/phpstan.sh` analiza el plugin a **nivel 8 contra el código fuente real de GLPI 11.0.13 y de
-12.0.2** (descarga su `src/` a `.cache/` la primera vez). Así detecta llamadas a API que no existan en
-una de las dos versiones: por ejemplo, `DBmysql::insertOrDie()` pasa contra 11 y falla contra 12. El
-plugin solo es válido si pasa contra ambas.
-
-### Pruebas de extremo a extremo (solo pruebas, nunca producción)
-
-`make e2e` prueba **el zip**, no el árbol del repo. Levanta las **imágenes oficiales** GLPI
-11.0.13 (puerto 8011) y 12.0.2 (puerto 8012), MariaDB 11.8.x (como el despliegue real) y un Samba AD DC
-fijado por digest SHA-256 con cuentas de prueba, y
-comprueba en cada GLPI: instalación, simulación, envío real (cola, alertas, etiquetas, log de PHP),
-anti-duplicados, ejecución por web y por el worker CLI de la imagen, desinstalación y reinstalación.
-Sale con código distinto de 0 si algo falla y elimina el entorno al terminar (`KEEP=1` para conservarlo).
-
-Cada cuenta de prueba ejercita un camino: en ventana con correo, en ventana sin correo, fuera de
-ventana (FGPP), sin caducidad, deshabilitada, «cambiar ya» (`pwdLastSet=0`) y una que no existe en GLPI.
-
-Para trabajar a mano con el entorno:
-
-```
-tests/e2e/up.sh          # contenedores y red (PLUGIN_DIR=<carpeta> para montar otra versión)
-tests/e2e/provision.sh   # cuentas AD, directorio LDAP, importación de usuarios, instalar el plugin
-tests/e2e/down.sh        # elimina todo
-```
-
-Login web: `glpi` / `glpi` eligiendo *Base de datos interna de GLPI* como origen.
-
-Las diferencias entre GLPI 11 y 12 encontradas durante el desarrollo están en
-[docs/GLPI-11-vs-12.md](docs/GLPI-11-vs-12.md) (en inglés).
-Cómo se calcula la caducidad, cómo se localizan los usuarios y cómo se ejecuta la tarea (web, CLI y
-contenedores) está en [docs/INTERNALS.md](docs/INTERNALS.md) (en inglés).
-
-Las traducciones están en `locales/` (`.po`; los `.mo` se compilan al empaquetar). Para recompilar a
-mano: `msgfmt -o locales/ca_ES.mo locales/ca_ES.po`.
+Más en [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (tests, análisis estático, entorno e2e),
+[docs/INTERNALS.md](docs/INTERNALS.md) (cómo funciona) y
+[docs/GLPI-11-vs-12.md](docs/GLPI-11-vs-12.md) (diferencias entre GLPI 11 y 12), todos en inglés.
