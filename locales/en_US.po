@@ -1,0 +1,86 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ldappwdreminder 1.0.0\n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "LDAP password reminder"
+msgstr "LDAP password reminder"
+
+msgid "LDAP password expiration reminder"
+msgstr "LDAP password expiration reminder"
+
+msgid "Remind LDAP users that their password is about to expire"
+msgstr "Remind LDAP users that their password is about to expire"
+
+msgid "Days before expiration to start warning"
+msgstr "Days before expiration to start warning"
+
+msgid "Configuration saved"
+msgstr "Configuration saved"
+
+msgid "Simulation mode is ON: nothing is sent, the task only writes its log."
+msgstr "Simulation mode is ON: nothing is sent, the task only writes its log."
+
+msgid "The window must be the largest threshold plus 1 (days left < window), otherwise the largest threshold fires one day late."
+msgstr "The window must be the largest threshold plus 1 (days left < window), otherwise the largest threshold fires one day late."
+
+msgid "The automatic action is not registered. Reinstall the plugin."
+msgstr "The automatic action is not registered. Reinstall the plugin."
+
+msgid "LDAP directory"
+msgstr "LDAP directory"
+
+msgid "Default LDAP directory"
+msgstr "Default LDAP directory"
+
+msgid "Warning window (days)"
+msgstr "Warning window (days)"
+
+msgid "Users are warned when 0 <= days left < window."
+msgstr "Users are warned when 0 <= days left < window."
+
+msgid "Simulation mode (log only, no notifications)"
+msgstr "Simulation mode (log only, no notifications)"
+
+msgid "Test login (only this sAMAccountName)"
+msgstr "Test login (only this sAMAccountName)"
+
+msgid "Leave empty to process every account."
+msgstr "Leave empty to process every account."
+
+msgid "Maximum notices per run"
+msgstr "Maximum notices per run"
+
+msgid "0 = unlimited."
+msgstr "0 = unlimited."
+
+msgid "Warn only at thresholds instead of every day"
+msgstr "Warn only at thresholds instead of every day"
+
+msgid "Thresholds (days, comma separated)"
+msgstr "Thresholds (days, comma separated)"
+
+msgid "Template regenerated with the current GLPI theme colors"
+msgstr "Template regenerated with the current GLPI theme colors"
+
+msgid "The template has been edited and was not changed. Tick the overwrite box to replace it."
+msgstr "The template has been edited and was not changed. Tick the overwrite box to replace it."
+
+msgid "The notification template was not found."
+msgstr "The notification template was not found."
+
+msgid "Notification template"
+msgstr "Notification template"
+
+msgid "The default template takes its colors from the GLPI theme in use. Regenerate it after changing the theme."
+msgstr "The default template takes its colors from the GLPI theme in use. Regenerate it after changing the theme."
+
+msgid "Overwrite even if the template has been edited"
+msgstr "Overwrite even if the template has been edited"
+
+msgid "Regenerate template with the current theme"
+msgstr "Regenerate template with the current theme"
