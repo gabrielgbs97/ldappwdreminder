@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+    <name>LDAP password reminder</name>
+    <key>ldappwdreminder</key>
+    <state>beta</state>
+    <logo>https://raw.githubusercontent.com/gabrielgbs97/ldappwdreminder/main/assets/logo/logo-40x40.png</logo>
+    <description>
+        <short>
+            <en>Emails LDAP / Active Directory users when their password is about to expire.</en>
+            <es>Avisa por correo a los usuarios LDAP / Active Directory cuando su contraseña está a punto de caducar.</es>
+            <ca>Avisa per correu els usuaris LDAP / Active Directory quan la contrasenya està a punt de caducar.</ca>
+        </short>
+        <long>
+            <en>GLPI only handles password expiration for local users. This plugin adds a **daily automatic action** that reads your Active Directory, works out how many days each account has left and, inside the warning window, raises a standard GLPI notification on the user.
+
+**Features**
+
+- Reads `msDS-UserPasswordExpiryTimeComputed`, so the domain policy and Fine-Grained Password Policies are already applied.
+- Reuses the connection settings of your GLPI LDAP directory (LDAPS and STARTTLS included) and paged searches.
+- Notification event `ldapUserPwdExpiresReminder`, with an editable GLPI template that takes its colors from the GLPI theme in use (Catalan, Spanish and English included).
+- At most one notice per user and day; optional notices only at thresholds (for example 14, 7, 3 and 1 days).
+- Simulation mode (log only), single test account and a limit of notices per run.
+- Works from the CLI cron and from the web cron.
+
+Compatible with GLPI 11.0.x and 12.0.x, PHP 8.2 or later, and requires the PHP ldap extension.</en>
+            <es>GLPI solo gestiona la caducidad de contraseñas de los usuarios locales. Este plugin añade una **acción automática diaria** que lee su Active Directory, calcula los días que le quedan a cada cuenta y, dentro de la ventana de aviso, lanza una notificación estándar de GLPI sobre el usuario.
+
+**Características**
+
+- Lee `msDS-UserPasswordExpiryTimeComputed`, que ya aplica la política del dominio y las Fine-Grained Password Policies.
+- Reutiliza la configuración de conexión de su directorio LDAP de GLPI (LDAPS y STARTTLS incluidos) y la búsqueda paginada.
+- Evento de notificación `ldapUserPwdExpiresReminder`, con una plantilla de GLPI editable que toma los colores del tema de GLPI en uso (incluye catalán, castellano e inglés).
+- Como máximo un aviso por usuario y día; avisos opcionales solo en umbrales (por ejemplo 14, 7, 3 y 1 días).
+- Modo simulación (solo registro), cuenta de prueba única y límite de avisos por ejecución.
+- Funciona con el cron por CLI y con el cron web.
+
+Compatible con GLPI 11.0.x y 12.0.x, PHP 8.2 o superior, y requiere la extensión ldap de PHP.</es>
+            <ca>GLPI només gestiona la caducitat de contrasenyes dels usuaris locals. Aquest connector afegeix una **acció automàtica diària** que llegeix el vostre Active Directory, calcula els dies que li queden a cada compte i, dins la finestra d'avís, llança una notificació estàndard de GLPI sobre l'usuari.
+
+**Característiques**
+
+- Llegeix `msDS-UserPasswordExpiryTimeComputed`, que ja aplica la política del domini i les Fine-Grained Password Policies.
+- Reutilitza la configuració de connexió del vostre directori LDAP de GLPI (LDAPS i STARTTLS inclosos) i la cerca paginada.
+- Esdeveniment de notificació `ldapUserPwdExpiresReminder`, amb una plantilla de GLPI editable que pren els colors del tema de GLPI en ús (inclou català, castellà i anglès).
+- Com a màxim un avís per usuari i dia; avisos opcionals només en llindars (per exemple 14, 7, 3 i 1 dies).
+- Mode simulació (només registre), compte de prova únic i límit d'avisos per execució.
+- Funciona amb el cron per CLI i amb el cron web.
+
+Compatible amb GLPI 11.0.x i 12.0.x, PHP 8.2 o superior, i requereix l'extensió ldap de PHP.</ca>
+        </long>
+    </description>
+    <homepage>https://github.com/gabrielgbs97/ldappwdreminder</homepage>
+    <download>https://github.com/gabrielgbs97/ldappwdreminder/releases</download>
+    <issues>https://github.com/gabrielgbs97/ldappwdreminder/issues</issues>
+    <readme>https://github.com/gabrielgbs97/ldappwdreminder/blob/main/README.md</readme>
+    <changelog>https://github.com/gabrielgbs97/ldappwdreminder/blob/main/CHANGELOG.md</changelog>
+    <authors>
+        <author>Parlament de les Illes Balears</author>
+    </authors>
+    <versions>
+        <version>
+            <num>1.0.0</num>
+            <compatibility>~11.0.0 || ~12.0.0</compatibility>
+            <download_url>https://github.com/gabrielgbs97/ldappwdreminder/releases/download/v1.0.0/ldappwdreminder-1.0.0.zip</download_url>
+        </version>
+    </versions>
+    <langs>
+        <lang>en_GB</lang>
+        <lang>es_ES</lang>
+        <lang>ca_ES</lang>
+    </langs>
+    <license>GPL v3+</license>
+    <tags>
+        <en>
+            <tag>ldap</tag>
+            <tag>active directory</tag>
+            <tag>password</tag>
+            <tag>expiration</tag>
+            <tag>notifications</tag>
+        </en>
+        <es>
+            <tag>ldap</tag>
+            <tag>active directory</tag>
+            <tag>contraseña</tag>
+            <tag>caducidad</tag>
+            <tag>notificaciones</tag>
+        </es>
+        <ca>
+            <tag>ldap</tag>
+            <tag>active directory</tag>
+            <tag>contrasenya</tag>
+            <tag>caducitat</tag>
+            <tag>notificacions</tag>
+        </ca>
+    </tags>
+</root>
