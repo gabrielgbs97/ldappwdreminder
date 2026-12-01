@@ -101,25 +101,18 @@ El destinatario es el propio usuario (`Notification::USER`), igual que `password
 La cuenta de lectura (`rootdn` del directorio en GLPI) debe poder leer `msDS-UserPasswordExpiryTimeComputed`.
 Es un atributo calculado por AD a partir de `pwdLastSet` y la política aplicable (dominio o FGPP).
 
-Verificado contra **Samba AD DC** (entorno de pruebas): lo devuelve la cuenta `Administrator`, con la
-política del dominio, con una FGPP (PSO) de 30 días, `0` para «cambiar al próximo inicio» y
-`9223372036854775807` para «no caduca».
-
-Si el atributo llegara vacío para todas las cuentas, lo primero que hay que revisar son los permisos
-de lectura de esa cuenta sobre los objetos de usuario. Se ve en la primera ejecución en simulación
-(el log cuenta las cuentas «sin caducidad»).
-
 ## Desarrollo
 
 ### Motor de contenedores
 
 Tests, análisis y e2e se ejecutan en contenedores, sin instalar PHP en la máquina. El motor
 es el comando `docker` **por defecto, sin ninguna detección**. Para usar Podman (porque no hay wrapper de
-`docker`, o porque está fuera del `PATH`) se define `CONTAINER_ENGINE` con un único comando o ruta:
+`docker`, o porque está fuera del `PATH`) se exporta `CONTAINER_ENGINE` una vez, con un único comando o
+la ruta completa, y después se ejecuta `make` como siempre:
 
 ```
-CONTAINER_ENGINE=podman make
-CONTAINER_ENGINE=/opt/podman/bin/podman make e2e
+export CONTAINER_ENGINE=podman                    # o la ruta completa: /ruta/a/podman
+make                                              # o cualquier otro objetivo
 ```
 
 ### Construcción completa

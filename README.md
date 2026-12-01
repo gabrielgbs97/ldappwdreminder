@@ -102,25 +102,18 @@ The read account (the directory's `rootdn` in GLPI) must be able to read
 `msDS-UserPasswordExpiryTimeComputed`. It is an attribute computed by AD from `pwdLastSet` and the
 applicable policy (domain or FGPP).
 
-Verified against **Samba AD DC** (test environment): the `Administrator` account gets it with the
-domain policy, with a 30-day FGPP (PSO), `0` for "change at next logon" and `9223372036854775807` for
-"never expires".
-
-If the attribute came back empty for every account, first check that account's read permissions on
-the user objects. You can see it in the first simulated run (the log counts the "no expiry"
-accounts).
-
 ## Development
 
 ### Container engine
 
 Tests, analysis and e2e run in containers, with no PHP installed on the machine. The engine is the
 `docker` command **by default, with no detection at all**. To use Podman (because there is no `docker`
-wrapper, or because it is outside `PATH`) set `CONTAINER_ENGINE` to a single command or path:
+wrapper, or because it is outside `PATH`) export `CONTAINER_ENGINE` once, with a single command or a
+full path, and then run `make` as usual:
 
 ```
-CONTAINER_ENGINE=podman make
-CONTAINER_ENGINE=/opt/podman/bin/podman make e2e
+export CONTAINER_ENGINE=podman                    # or the full path: /path/to/podman
+make                                              # or any other target
 ```
 
 ### Full build
