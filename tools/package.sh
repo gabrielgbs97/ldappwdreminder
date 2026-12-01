@@ -56,7 +56,7 @@ find "$DIST/stage" -exec touch -t 202001010000 {} +
 LIST="$(unzip -Z1 "$ZIP")"
 
 echo "$LIST" | grep -qv "^$NAME/" && fail "hay ficheros fuera de la carpeta $NAME/"
-for must in setup.php hook.php src/ReminderTask.php src/Installer.php front/config.php locales/ca_ES.mo locales/es_ES.mo README.md README.es.md CHANGELOG.md logo.png; do
+for must in setup.php hook.php src/ReminderTask.php src/Installer.php front/config.php locales/ca_ES.mo locales/es_ES.mo locales/en_GB.mo README.md README.es.md CHANGELOG.md logo.png; do
     echo "$LIST" | grep -qx "$NAME/$must" || fail "falta $must"
 done
 for forbidden in "$NAME/tests/" "$NAME/tools/" "$NAME/dist/" "$NAME/vendor/" "$NAME/.cache/" "$NAME/.git" \
