@@ -128,8 +128,9 @@ make analyse         # solo PHPStan
 make package         # solo el zip
 ```
 
-Además del motor, hacen falta `zip` y `msgfmt` para empaquetar. Opciones de `tools/build.sh`:
-`--skip-tests`, `--skip-analysis`, `--versions "8.2"`.
+No hace falta nada más que el motor: `zip`, `unzip` y `msgfmt` también se ejecutan en un contenedor (una
+imagen pequeña que se construye con `tools/package.Dockerfile` la primera vez, y necesita red solo
+entonces). Opciones de `tools/build.sh`: `--skip-tests`, `--skip-analysis`, `--versions "8.2"`.
 
 El resultado es `dist/ldappwdreminder-<versión>.zip` (más su `.sha256`). La versión sale de
 `LDAPPWDREMINDER_VERSION` en `setup.php`. El zip es **reproducible** (mismas fuentes, mismo hash) y
