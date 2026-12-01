@@ -2,7 +2,7 @@
 # Empaqueta el plugin en dist/ldappwdreminder-<versión>.zip
 #
 # El zip contiene SOLO lo que GLPI necesita en plugins/ldappwdreminder/ (carpeta raíz con ese nombre):
-#   setup.php hook.php logo.png src/ front/ locales/ README.md CHANGELOG.md docs/
+#   setup.php hook.php logo.png src/ front/ locales/ README.md README.es.md CHANGELOG.md docs/
 # logo.png va en la raíz porque es donde lo busca GLPI (Plugin/<clave>/Logo). Se excluyen tests/, tools/,
 # dist/, plugin.xml (descriptor del directorio de plugins, no lo lee GLPI) y todo lo de git. Los .mo se compilan desde los .po durante el
 # empaquetado (requiere msgfmt; si no está, se usan los .mo ya versionados y se avisa).
@@ -35,7 +35,7 @@ ZIP="$DIST/$NAME-$VERSION.zip"
 rm -rf "$DIST/stage" "$ZIP" "$ZIP.sha256"
 mkdir -p "$STAGE/locales"
 
-cp "$ROOT/setup.php" "$ROOT/hook.php" "$ROOT/logo.png" "$ROOT/README.md" "$ROOT/CHANGELOG.md" "$STAGE/"
+cp "$ROOT/setup.php" "$ROOT/hook.php" "$ROOT/logo.png" "$ROOT/README.md" "$ROOT/README.es.md" "$ROOT/CHANGELOG.md" "$STAGE/"
 cp -R "$ROOT/src" "$ROOT/front" "$ROOT/docs" "$STAGE/"
 cp "$ROOT"/locales/*.po "$ROOT"/locales/*.pot "$STAGE/locales/"
 
@@ -56,7 +56,7 @@ find "$DIST/stage" -exec touch -t 202001010000 {} +
 LIST="$(unzip -Z1 "$ZIP")"
 
 echo "$LIST" | grep -qv "^$NAME/" && fail "hay ficheros fuera de la carpeta $NAME/"
-for must in setup.php hook.php src/ReminderTask.php src/Installer.php front/config.php locales/ca_ES.mo locales/es_ES.mo README.md CHANGELOG.md logo.png; do
+for must in setup.php hook.php src/ReminderTask.php src/Installer.php front/config.php locales/ca_ES.mo locales/es_ES.mo README.md README.es.md CHANGELOG.md logo.png; do
     echo "$LIST" | grep -qx "$NAME/$must" || fail "falta $must"
 done
 for forbidden in "$NAME/tests/" "$NAME/tools/" "$NAME/dist/" "$NAME/vendor/" "$NAME/.cache/" "$NAME/.git" \

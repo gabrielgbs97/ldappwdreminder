@@ -1,220 +1,227 @@
 # ldappwdreminder
 
-Plugin de GLPI que avisa por correo a los usuarios LDAP / Active Directory de que su contraseña
-está a punto de caducar.
+**English** · [Español](README.es.md)
 
-GLPI solo gestiona la caducidad de contraseñas de usuarios locales (`Auth::DB_GLPI`). Este plugin
-registra una **acción automática diaria** que recorre el AD, calcula los días que le quedan a cada
-cuenta y, dentro de la ventana de aviso, lanza el evento de notificación `ldapUserPwdExpiresReminder`
-sobre el `User` de GLPI. El correo se gestiona con las notificaciones y plantillas estándar.
+A GLPI plugin that emails LDAP / Active Directory users when their password is about to expire.
 
-- GLPI **11.0.x** y **12.0.x** (una sola base de código, sin ramas por versión).
-- PHP **8.2** o superior. Extensión `ldap` obligatoria.
-- Sin dependencias Composer propias.
+GLPI only handles password expiration for local users (`Auth::DB_GLPI`). This plugin registers a
+**daily automatic action** that walks the AD, works out how many days each account has left and,
+inside the warning window, raises the notification event `ldapUserPwdExpiresReminder` on the GLPI
+`User`. The email goes through the standard GLPI notifications and templates.
 
-## Cómo calcula la caducidad
+- GLPI **11.0.x** and **12.0.x** (one code base, no per-version branches).
+- PHP **8.2** or later. The `ldap` extension is required.
+- No Composer dependencies of its own.
 
-Lee del AD el atributo `msDS-UserPasswordExpiryTimeComputed`, que ya aplica la política del dominio y
-las *Fine-Grained Password Policy*, y lo convierte de FILETIME a timestamp Unix. Filtro LDAP: cuentas
-habilitadas y sin «la contraseña nunca caduca».
+## How expiration is computed
 
-- `0` (debe cambiarla ya) y `0x7FFFFFFFFFFFFFFF` (no caduca) se ignoran.
-- Las ya caducadas se ignoran.
-- Se avisa si `0 <= díasRestantes < ventana` (días completos, como `TimeSpan.Days`).
+The plugin reads `msDS-UserPasswordExpiryTimeComputed` from AD, which already applies the domain
+policy and any Fine-Grained Password Policy, and converts it from FILETIME to a Unix timestamp. LDAP
+filter: enabled accounts without "password never expires".
 
-El usuario de GLPI se busca por `name = sAMAccountName`, `authtype = LDAP`, `auths_id = directorio`,
-activo y no borrado. Si no existe o no tiene correo en GLPI, no se envía y se anota en el log de la
-tarea con un contador. El correo lo resuelve GLPI con el email por defecto del usuario.
+- `0` (must change now) and `0x7FFFFFFFFFFFFFFF` (never expires) are ignored.
+- Accounts that have already expired are ignored.
+- A user is warned when `0 <= daysLeft < window` (whole days, like `TimeSpan.Days`).
 
-## Instalación
+The GLPI user is looked up by `name = sAMAccountName`, `authtype = LDAP`, `auths_id = directory`,
+active and not deleted. If it does not exist or has no email in GLPI, nothing is sent and the task
+log counts it. GLPI resolves the address from the user's default email.
 
-1. Copiar la carpeta a `plugins/ldappwdreminder` (el nombre de la carpeta debe ser ese).
-2. En GLPI: *Configurar › Plugins*, instalar y activar.
-3. La instalación crea la acción automática, la configuración con valores por defecto y una
-   **notificación inactiva** con su plantilla (ver más abajo).
+## Installation
 
-Al desinstalar se borran la tarea, las alertas y la configuración. **No** se borran la notificación
-ni la plantilla (pueden haberse personalizado). Al reinstalar no se duplican; como el plugin ya no
-puede saber si la plantilla se editó, el botón *Regenerar plantilla* pedirá marcar *Sobrescribir*.
+1. Copy the folder to `plugins/ldappwdreminder` (the folder must have that name), or use the zip.
+2. In GLPI: *Setup › Plugins*, install and activate.
+3. Installing creates the automatic action, the settings with their defaults and an **inactive
+   notification** with its template (see below).
 
-## Configuración
+Uninstalling removes the task, the alerts and the settings. It does **not** remove the notification
+or the template (they may have been customised). Reinstalling does not duplicate them; since the
+plugin can no longer tell whether the template was edited, the *Regenerate template* button will ask
+you to tick *Overwrite*.
 
-*Configurar › Plugins › LDAP password reminder*, o desde la lista de plugins.
+## Settings
 
-| Ajuste | Descripción |
+*Setup › Plugins › LDAP password reminder*, or from the plugin list.
+
+| Setting | Description |
 |---|---|
-| Directorio LDAP | Directorio `AuthLDAP` a leer. Vacío = el directorio activo marcado como predeterminado. |
-| Ventana (días) | Es el **parámetro de la acción automática** (por defecto 7); se edita aquí o en *Configurar › Acciones automáticas*. |
-| Modo simulación | Solo escribe el log; no lanza notificaciones ni registra alertas. **Activo por defecto.** |
-| Usuario de prueba | Si se rellena, solo se procesa ese `sAMAccountName`. |
-| Máximo por ejecución | Límite de avisos por ejecución (0 = sin límite). Si se alcanza, la tarea devuelve «parcial». |
-| Avisar solo en umbrales | En vez de a diario, avisa al entrar en cada tramo (p. ej. `14,7,3,1`). **La ventana debe ser el umbral mayor + 1** (la regla es `días restantes < ventana`): para `14,7,3,1`, ventana 15. Con 14 el primer aviso saltaría con 13 días restantes. |
+| LDAP directory | The `AuthLDAP` directory to read. Empty = the active directory marked as default. |
+| Window (days) | This is the **parameter of the automatic action** (default 7); edit it here or in *Setup › Automatic actions*. |
+| Simulation mode | Only writes the log; raises no notifications and records no alerts. **On by default.** |
+| Test login | If filled in, only that `sAMAccountName` is processed. With simulation off, the notice is really sent **to that account only**: handy to test the email without touching anyone else. The window still applies, so with a large window your own account falls inside it. |
+| Maximum per run | Limit of notices per run (0 = unlimited). If reached, the task reports "partial". |
+| Warn only at thresholds | Instead of daily, warn when entering each band (e.g. `14,7,3,1`). **The window must be the largest threshold + 1** (the rule is `days left < window`): for `14,7,3,1`, window 15. With 14 the first notice would fire at 13 days left. |
 
-Para no duplicar avisos se usa `glpi_alerts` (`User`, `Alert::NOTICE`): nunca se envían dos avisos
-el mismo día natural aunque la tarea se lance varias veces. Se compara con `UNIX_TIMESTAMP()` de la
-base de datos, no con la zona horaria de PHP, que puede diferir entre web y CLI.
+To avoid duplicates the plugin uses `glpi_alerts` (`User`, `Alert::NOTICE`): two notices are never
+sent on the same calendar day, however many times the task runs. The comparison uses the
+database's `UNIX_TIMESTAMP()`, not PHP's time zone, which can differ between web and CLI.
 
-### Puesta en marcha recomendada
+### Recommended rollout
 
-1. Dejar el **modo simulación** activo y, si se quiere, un *usuario de prueba*.
-2. Ejecutar la tarea a mano y revisar su log en *Configurar › Acciones automáticas*:
+1. Leave **simulation mode** on. Run the task by hand and check its log in
+   *Setup › Automatic actions*:
    ```
    php front/cron.php --force ldapUserPwdExpiresReminder
    ```
-3. Revisar y **activar la notificación** «LDAP password expiration reminder»
-   (*Configurar › Notificaciones*).
-4. Desactivar el modo simulación.
+2. Review and **activate the notification** "LDAP password expiration reminder"
+   (*Setup › Notifications*), and email in *Setup › Notifications › Configuration*.
+3. Test the email with a single account: fill in *Test login* with your own, set a **large window**
+   (for example 90) so that account falls inside it, switch simulation off and run the task. Only
+   that account is notified; the email shows up in *Administration › Notification queue*.
+4. Empty *Test login*, leave the window you want (default 7) and run normally. Note that the test
+   notice **is** recorded in `glpi_alerts`, so that account will not get another one the same day.
 
-Si la notificación está inactiva y no se está simulando, la tarea se detiene con un error claro en
-lugar de recorrer el AD para nada.
+If the notification is inactive and the task is not simulating, it stops with a clear error instead
+of walking the AD for nothing.
 
-## Plantilla de notificación
+## Notification template
 
-Se crea una plantilla en catalán, castellano e inglés (la fila por defecto usa el idioma de la
-instancia si hay texto para él, y si no inglés). Su aspecto sigue el de las tarjetas de GLPI y **toma
-los colores del tema de GLPI en uso**: el acento sale de `--tblr-primary-rgb` y la barra superior de
-`--glpi-mainmenu-bg` del tema, con texto blanco u oscuro según el contraste. Los correos siempre se
-dibujan sobre fondo claro, aunque el tema sea oscuro.
+A template is created in Catalan, Spanish and English (the default row uses the instance language if
+there is text for it, English otherwise). Its look follows GLPI's cards and it **takes its colors from
+the GLPI theme in use**: the accent comes from `--tblr-primary-rgb` and the top bar from
+`--glpi-mainmenu-bg` of the theme, with white or dark text depending on contrast. Emails are always
+drawn on a light background, even with a dark theme.
 
-Los correos no admiten variables CSS y GLPI no ofrece una API con los colores resueltos, así que se
-resuelven a hex al generar la plantilla. Si se cambia de tema, en la página de configuración está el
-botón **Regenerar plantilla con el tema actual**. No sobrescribe una plantilla editada a mano salvo
-que se marque la casilla correspondiente.
+Emails cannot use CSS variables and GLPI offers no API with the resolved colors, so they are resolved
+to hex when the template is generated. If you change the theme, the settings page has a **Regenerate
+template with the current theme** button. It does not overwrite a hand-edited template unless you
+tick the matching box.
 
-### Etiquetas disponibles
+### Available tags
 
-`NotificationTargetUser::getTags()` no tiene hook, así que estas etiquetas **no aparecen en la lista
-del editor**, pero se sustituyen igualmente:
+`NotificationTargetUser::getTags()` has no hook, so these tags **do not show up in the editor's
+list**, but they are substituted all the same:
 
-| Etiqueta | Valor |
+| Tag | Value |
 |---|---|
-| `##user.ldap.password.expiration.date##` | Fecha y hora de caducidad (`Html::convDateTime`) |
-| `##user.ldap.password.days_left##` | Días completos restantes |
+| `##user.ldap.password.expiration.date##` | Expiration date and time (`Html::convDateTime`) |
+| `##user.ldap.password.days_left##` | Whole days left |
 | `##user.ldap.login##` | `sAMAccountName` |
-| `##user.name##`, `##user.action##`, … | Las del propio `NotificationTargetUser` |
+| `##user.name##`, `##user.action##`, … | Those of `NotificationTargetUser` itself |
 
-El destinatario es el propio usuario (`Notification::USER`), igual que `passwordexpires`.
+The recipient is the user themselves (`Notification::USER`), as with `passwordexpires`.
 
-## Ejecución: web, CLI y contenedores
+## Running it: web, CLI and containers
 
-GLPI lanza por CLI (`php front/cron.php`) solo las tareas de **modo externo**, y por web (con el
-tráfico de páginas) solo las de **modo interno**. El plugin registra la tarea en **modo externo (CLI)**,
-como la tarea equivalente del núcleo (`passwordexpiration`).
+GLPI launches only **external-mode** tasks from the CLI (`php front/cron.php`), and only
+**internal-mode** tasks from the web (with page traffic). The plugin registers the task in
+**external (CLI) mode**, like the equivalent core task (`passwordexpiration`).
 
-Esto se midió en las imágenes oficiales `ghcr.io/glpi-project/glpi:11.0.13` y `:12.0.2`: su proceso
-`glpi-cron` lanza cada minuto las tareas externas como `www-data`, y la imagen **no** define
-`GLPI_SYSTEM_CRON`. Una tarea en modo interno **no** la ejecuta ese worker (probado durante dos ciclos),
-solo el tráfico web. Con modo externo la lanza en menos de un minuto.
+This was measured on the official images `ghcr.io/glpi-project/glpi:11.0.13` and `:12.0.2`: their
+`glpi-cron` process launches external tasks every minute as `www-data`, and the image does **not**
+define `GLPI_SYSTEM_CRON`. An internal-mode task is **not** run by that worker (tested over two
+cycles), only by web traffic. With external mode it runs in under a minute.
 
-Si su instancia **no tiene cron por CLI** (ni worker de imagen ni cron del sistema), cambie la tarea a
-*modo GLPI* en *Configurar › Acciones automáticas*. `allowmode` incluye ambos y
-`php front/cron.php --force ldapUserPwdExpiresReminder` funciona siempre.
+If your instance has **no CLI cron** (neither an image worker nor a system cron), switch the task to
+*GLPI mode* in *Setup › Automatic actions*. `allowmode` includes both, and
+`php front/cron.php --force ldapUserPwdExpiresReminder` always works.
 
-Puntos a comprobar en un contenedor:
+Things to check in a container:
 
-- **`ext-ldap` en PHP-CLI y en el servidor web**: `php -m | grep ldap`. La imagen oficial lo trae (PHP
-  8.5.13 en ambas). El requisito del plugin solo se valida en el contexto web.
-- **LDAPS**: la CA debe ser visible para el proceso CLI. Una variable como `LDAPTLS_CACERT` definida
-  solo en el pool de FPM no llega al cron.
-- **Usuario**: ejecutar el cron con el usuario del servidor web. GLPI rechaza root salvo
-  `--allow-superuser`, y un log creado por root deja de ser escribible por el servidor web.
-- **Cola de correo**: el plugin solo *encola* los avisos. La acción automática del núcleo
-  `queuednotification` los envía, y deben estar activados los correos en *Configurar › Notificaciones*.
+- **`ext-ldap` in PHP-CLI and in the web server**: `php -m | grep ldap`. The official image has it
+  (PHP 8.5.13 in both). The plugin requirement is only checked in the web context.
+- **LDAPS**: the CA must be visible to the CLI process. A variable like `LDAPTLS_CACERT` defined only
+  in the FPM pool does not reach the cron.
+- **User**: run the cron as the web server user. GLPI rejects root unless `--allow-superuser`, and a
+  log file created by root stops being writable by the web server.
+- **Mail queue**: the plugin only *queues* the notices. The core automatic action
+  `queuednotification` sends them, and email must be enabled in *Setup › Notifications*.
 
-## Permisos LDAP
+## LDAP permissions
 
-La cuenta de lectura (`rootdn` del directorio en GLPI) debe poder leer `msDS-UserPasswordExpiryTimeComputed`.
-Es un atributo calculado por AD a partir de `pwdLastSet` y la política aplicable (dominio o FGPP).
+The read account (the directory's `rootdn` in GLPI) must be able to read
+`msDS-UserPasswordExpiryTimeComputed`. It is an attribute computed by AD from `pwdLastSet` and the
+applicable policy (domain or FGPP).
 
-Verificado contra **Samba AD DC** (entorno de pruebas): lo devuelve la cuenta `Administrator`, con la
-política del dominio, con una FGPP (PSO) de 30 días, `0` para «cambiar al próximo inicio» y
-`9223372036854775807` para «no caduca». **No está verificado contra un Active Directory de Windows**:
-si allí llegara vacío para todas las cuentas, lo primero que hay que revisar son los permisos de
-lectura de esa cuenta sobre los objetos de usuario. Se ve en la primera ejecución en simulación (el log
-cuenta las cuentas «sin caducidad»).
+Verified against **Samba AD DC** (test environment): the `Administrator` account gets it with the
+domain policy, with a 30-day FGPP (PSO), `0` for "change at next logon" and `9223372036854775807` for
+"never expires". **It has not been verified against a Windows Active Directory**: if it came back
+empty for every account there, first check that account's read permissions on the user objects. You
+can see it in the first simulated run (the log counts the "no expiry" accounts).
 
-## Desarrollo
+## Development
 
-### Motor de contenedores
+### Container engine
 
-Tests, análisis y e2e se ejecutan en contenedores, sin instalar PHP en la máquina. El motor
-es el comando `docker` **por defecto, sin ninguna detección**. Para usar Podman (porque no hay wrapper de
-`docker`, o porque está fuera del `PATH`) se define `CONTAINER_ENGINE` con un único comando o ruta:
+Tests, analysis and e2e run in containers, with no PHP installed on the machine. The engine is the
+`docker` command **by default, with no detection at all**. To use Podman (because there is no `docker`
+wrapper, or because it is outside `PATH`) set `CONTAINER_ENGINE` to a single command or path:
 
 ```
 CONTAINER_ENGINE=podman make
 CONTAINER_ENGINE=/opt/podman/bin/podman make e2e
 ```
 
-### Construcción completa
+### Full build
 
-A partir de las fuentes: tests unitarios, análisis estático, empaquetado y, opcionalmente, e2e. Se
-detiene en el primer paso que falle, así que no se empaqueta con tests o análisis en rojo.
+From the sources: unit tests, static analysis, packaging and, optionally, e2e. It stops at the first
+step that fails, so nothing is packaged with red tests or analysis.
 
 ```
-make                 # PHPUnit (PHP 8.2, 8.4, 8.5) + PHPStan (GLPI 11 y 12) + zip   = tools/build.sh
-make e2e             # lo anterior + e2e con GLPI 11 y 12 sobre el zip               = tools/build.sh --e2e
-make test            # solo lint y PHPUnit
-make analyse         # solo PHPStan
-make package         # solo el zip
+make                 # PHPUnit (PHP 8.2, 8.4, 8.5) + PHPStan (GLPI 11 and 12) + zip   = tools/build.sh
+make e2e             # the above + e2e on GLPI 11 and 12 using the zip                = tools/build.sh --e2e
+make test            # lint and PHPUnit only
+make analyse         # PHPStan only
+make package         # the zip only
 ```
 
-Además del motor, hacen falta `zip` y `msgfmt` para empaquetar. Opciones de `tools/build.sh`:
-`--skip-tests`, `--skip-analysis`, `--versions "8.2"`.
+Besides the engine, packaging needs `zip` and `msgfmt`. `tools/build.sh` options: `--skip-tests`,
+`--skip-analysis`, `--versions "8.2"`.
 
-El resultado es `dist/ldappwdreminder-<versión>.zip` (más su `.sha256`). La versión sale de
-`LDAPPWDREMINDER_VERSION` en `setup.php`. El zip es **reproducible** (mismas fuentes, mismo hash) y
-contiene solo lo que GLPI necesita dentro de `plugins/ldappwdreminder/`: `setup.php`, `hook.php`,
-`src/`, `front/`, `locales/` (con los `.mo` compilados desde los `.po`), `README.md` y `docs/`. No lleva
-`tests/`, `tools/`, ni nada de git.
+The result is `dist/ldappwdreminder-<version>.zip` (plus its `.sha256`). The version comes from
+`LDAPPWDREMINDER_VERSION` in `setup.php`. The zip is **reproducible** (same sources, same hash) and
+holds only what GLPI needs inside `plugins/ldappwdreminder/`: `setup.php`, `hook.php`, `src/`,
+`front/`, `locales/` (with the `.mo` files compiled from the `.po`), `README.md`, `README.es.md`,
+`CHANGELOG.md`, `logo.png` and `docs/`. It has no `tests/`, `tools/` or anything from git.
 
-### Tests unitarios (PHPUnit)
+### Unit tests (PHPUnit)
 
-Sin Composer: PHPUnit y PHPStan se ejecutan como **PHAR**. `tools/fetch-tools.sh` los descarga a
+No Composer: PHPUnit and PHPStan run as **PHARs**. `tools/fetch-tools.sh` downloads them to
 `.cache/tools/`:
 
-- **PHPUnit, serie 11.5 flotante:** se toma la última 11.5.x (cuando salga la 11.5.59 se usará sola en
-  una caché nueva, o con `tools/fetch-tools.sh --update`). Al flotar no tiene hash fijado; la versión
-  resuelta queda en `.cache/tools/phpunit.version`.
-- **PHPStan, versión y SHA-256 fijados** (el hash se fijó a partir de la primera descarga, sin
-  contrastarlo con una firma independiente). Para actualizarlo se cambian versión y hash en el script.
+- **PHPUnit, floating 11.5 series:** the latest 11.5.x is used (when 11.5.59 comes out it will be
+  picked up on a fresh cache, or with `tools/fetch-tools.sh --update`). Being floating it has no
+  pinned hash; the resolved version is kept in `.cache/tools/phpunit.version`.
+- **PHPStan, version and SHA-256 pinned** (the hash was pinned from the first download, without
+  checking it against an independent signature). To update it, change the version and hash in the
+  script.
 
-Los tests están en `tests/Unit/` y cubren la lógica pura (FILETIME, ventana, política anti-duplicados,
-parseo LDAP, paleta del tema y plantilla), sin arrancar GLPI. Se ejecutan en PHP 8.2, 8.4 y 8.5; los de
-escapado LDAP se saltan si la imagen no trae `ext-ldap`. `tests/bootstrap.php` trae su propio autoloader
-PSR-4.
+The tests live in `tests/Unit/` and cover the pure logic (FILETIME, window, anti-duplicate policy,
+LDAP parsing, theme palette and template), without booting GLPI. They run on PHP 8.2, 8.4 and 8.5; the
+LDAP-escaping ones are skipped if the image has no `ext-ldap`. `tests/bootstrap.php` brings its own
+PSR-4 autoloader.
 
-### Análisis estático (PHPStan)
+### Static analysis (PHPStan)
 
-`tools/phpstan.sh` analiza el plugin a **nivel 8 contra el código fuente real de GLPI 11.0.13 y de
-12.0.2** (descarga su `src/` a `.cache/` la primera vez). Así detecta llamadas a API que no existan en
-una de las dos versiones: por ejemplo, `DBmysql::insertOrDie()` pasa contra 11 y falla contra 12. El
-plugin solo es válido si pasa contra ambas.
+`tools/phpstan.sh` analyses the plugin at **level 8 against the real source code of GLPI 11.0.13 and
+12.0.2** (it downloads their `src/` to `.cache/` the first time). That way it catches calls to APIs
+missing in one of the two versions: for example, `DBmysql::insertOrDie()` passes against 11 and fails
+against 12. The plugin is only valid if it passes against both.
 
-### Pruebas de extremo a extremo (solo pruebas, nunca producción)
+### End-to-end tests (tests only, never production)
 
-`make e2e` prueba **el zip**, no el árbol del repo. Levanta las **imágenes oficiales** GLPI
-11.0.13 (puerto 8011) y 12.0.2 (puerto 8012), MariaDB 11.8.x (como el despliegue real) y un Samba AD DC
-fijado por digest SHA-256 con cuentas de prueba, y
-comprueba en cada GLPI: instalación, simulación, envío real (cola, alertas, etiquetas, log de PHP),
-anti-duplicados, ejecución por web y por el worker CLI de la imagen, desinstalación y reinstalación.
-Sale con código distinto de 0 si algo falla y elimina el entorno al terminar (`KEEP=1` para conservarlo).
+`make e2e` tests **the zip**, not the repo tree. It starts the **official images** GLPI 11.0.13
+(port 8011) and 12.0.2 (port 8012), MariaDB 11.8.x (as in the real deployment) and a Samba AD DC pinned
+by SHA-256 digest with test accounts, and checks on each GLPI: installation, simulation, real sending
+(queue, alerts, tags, PHP log), anti-duplicates, running from
+the web and from the image's CLI worker, uninstall and reinstall. It exits non-zero if anything fails and
+removes the environment when done (`KEEP=1` keeps it).
 
-Cada cuenta de prueba ejercita un camino: en ventana con correo, en ventana sin correo, fuera de
-ventana (FGPP), sin caducidad, deshabilitada, «cambiar ya» (`pwdLastSet=0`) y una que no existe en GLPI.
+Each test account exercises one path: in window with email, in window without email, outside the
+window (FGPP), no expiry, disabled, "change now" (`pwdLastSet=0`) and one that does not exist in GLPI.
 
-Para trabajar a mano con el entorno:
+To work with the environment by hand:
 
 ```
-tests/e2e/up.sh          # contenedores y red (PLUGIN_DIR=<carpeta> para montar otra versión)
-tests/e2e/provision.sh   # cuentas AD, directorio LDAP, importación de usuarios, instalar el plugin
-tests/e2e/down.sh        # elimina todo
+tests/e2e/up.sh          # containers and network (PLUGIN_DIR=<folder> to mount another version)
+tests/e2e/provision.sh   # AD accounts, LDAP directory, user import, plugin install
+tests/e2e/down.sh        # removes everything
 ```
 
-Login web: `glpi` / `glpi` eligiendo *Base de datos interna de GLPI* como origen.
+Web login: `glpi` / `glpi`, choosing *GLPI internal database* as the source.
 
-Las diferencias entre GLPI 11 y 12 encontradas durante el desarrollo están en
-[docs/DIFERENCIAS-11-12.md](docs/DIFERENCIAS-11-12.md).
+The differences between GLPI 11 and 12 found during development are in
+[docs/DIFERENCIAS-11-12.md](docs/DIFERENCIAS-11-12.md) (in Spanish).
 
-Las traducciones están en `locales/` (`.po`; los `.mo` se compilan al empaquetar). Para recompilar a
-mano: `msgfmt -o locales/ca_ES.mo locales/ca_ES.po`.
+Translations are in `locales/` (`.po`; the `.mo` files are compiled when packaging). To recompile by
+hand: `msgfmt -o locales/ca_ES.mo locales/ca_ES.po`.
