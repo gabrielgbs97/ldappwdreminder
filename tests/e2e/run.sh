@@ -31,7 +31,7 @@ check() { # nombre esperado obtenido
     fi
 }
 
-sql()     { ctr exec ldappwd-db mysql -uroot -proot --default-character-set=utf8mb4 "glpi$1" -N -e "$2" 2>/dev/null; }
+sql()     { ctr exec ldappwd-db mariadb -uroot -proot --default-character-set=utf8mb4 "glpi$1" -N -e "$2" 2>/dev/null; }
 console() { _m=$1; shift; ctr exec "ldappwd-glpi$_m" /var/www/glpi/bin/console "$@" --no-interaction 2>&1; }
 boot()    { ctr exec "ldappwd-glpi$1" php /opt/e2e/boot.php "/opt/e2e/$2" 2>&1; }
 run_cli() { ctr exec "ldappwd-glpi$1" php /var/www/glpi/front/cron.php --force "$TASK" >/dev/null 2>&1; }

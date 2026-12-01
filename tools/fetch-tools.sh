@@ -1,19 +1,21 @@
 #!/bin/sh
-# Descarga PHPUnit y PHPStan como PHARs a .cache/tools/, sin Composer. Versión fija y SHA-256 fijado:
-# si el fichero cacheado no coincide, se vuelve a descargar; si lo descargado no coincide, falla.
+# Descarga PHPUnit y PHPStan como PHARs a .cache/tools/, sin Composer.
 #
-#   tools/fetch-tools.sh
+#   tools/fetch-tools.sh            # descarga lo que falte
+#   tools/fetch-tools.sh --update   # vuelve a descargar PHPUnit (para tomar una 11.5.x más nueva)
 #
-# Para actualizar una herramienta: cambiar versión y hash aquí. Los hashes actuales se fijaron a partir
-# de la primera descarga (confianza en el primer uso): no se contrastaron con una firma independiente.
+# - PHPUnit: serie 11.5 FLOTANTE. phar.phpunit.de/phpunit-11.5.phar apunta siempre a la última 11.5.x
+#   (hoy la 11.5.58; cuando salga la 11.5.59 se usará sola en una caché nueva o con --update). Por
+#   ser flotante NO tiene hash fijado; la versión resuelta se guarda en .cache/tools/phpunit.version.
+# - PHPStan: versión y SHA-256 FIJADOS (los hashes se fijaron a partir de la primera descarga, sin
+#   contrastarlos con una firma independiente). Para actualizarlo, cambiar versión y hash aquí.
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$ROOT/.cache/tools"
 
-PHPUNIT_VERSION=11.5.58
-PHPUNIT_URL="https://phar.phpunit.de/phpunit-$PHPUNIT_VERSION.phar"
-PHPUNIT_SHA256=9d488cd5e62b8eea20dd50ea1e2b65ff6e3837183922f152c7264407f82c368e
+PHPUNIT_SERIES=11.5
+PHPUNIT_URL="https://phar.phpunit.de/phpunit-$PHPUNIT_SERIES.phar"
 
 PHPSTAN_VERSION=2.3.7
 PHPSTAN_URL="https://github.com/phpstan/phpstan/releases/download/$PHPSTAN_VERSION/phpstan.phar"
@@ -46,5 +48,20 @@ fetch() { # nombre url sha256
     mv "$file.tmp" "$file"
 }
 
-fetch phpunit "$PHPUNIT_URL" "$PHPUNIT_SHA256"
+fetch_phpunit() {
+    file="$DIR/phpunit.phar"
+    if [ "${1:-}" != "--update" ] && [ -f "$file" ]; then
+        return 0
+    fi
+    mkdir -p "$DIR"
+    # El redirect revela la versión concreta (…/phpunit-11.5.58.phar).
+    resolved="$(curl -fsSIL -o /dev/null -w '%{url_effective}' "$PHPUNIT_URL")"
+    version="$(basename "$resolved" .phar | sed 's/^phpunit-//')"
+    echo "== Descargando PHPUnit $version (serie $PHPUNIT_SERIES)"
+    curl -fsSL -o "$file.tmp" "$resolved"
+    mv "$file.tmp" "$file"
+    echo "$version" > "$DIR/phpunit.version"
+}
+
+fetch_phpunit "${1:-}"
 fetch phpstan "$PHPSTAN_URL" "$PHPSTAN_SHA256"

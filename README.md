@@ -171,9 +171,13 @@ contiene solo lo que GLPI necesita dentro de `plugins/ldappwdreminder/`: `setup.
 ### Tests unitarios (PHPUnit)
 
 Sin Composer: PHPUnit y PHPStan se ejecutan como **PHAR**. `tools/fetch-tools.sh` los descarga a
-`.cache/tools/` con versión y SHA-256 fijados (los hashes se fijaron a partir de la primera descarga, sin
-contrastarlos con una firma independiente). Para actualizar una herramienta se cambian versión y hash en
-ese script.
+`.cache/tools/`:
+
+- **PHPUnit, serie 11.5 flotante:** se toma la última 11.5.x (cuando salga la 11.5.59 se usará sola en
+  una caché nueva, o con `tools/fetch-tools.sh --update`). Al flotar no tiene hash fijado; la versión
+  resuelta queda en `.cache/tools/phpunit.version`.
+- **PHPStan, versión y SHA-256 fijados** (el hash se fijó a partir de la primera descarga, sin
+  contrastarlo con una firma independiente). Para actualizarlo se cambian versión y hash en el script.
 
 Los tests están en `tests/Unit/` y cubren la lógica pura (FILETIME, ventana, política anti-duplicados,
 parseo LDAP, paleta del tema y plantilla), sin arrancar GLPI. Se ejecutan en PHP 8.2, 8.4 y 8.5; los de
@@ -190,7 +194,8 @@ plugin solo es válido si pasa contra ambas.
 ### Pruebas de extremo a extremo (solo pruebas, nunca producción)
 
 `make e2e` prueba **el zip**, no el árbol del repo. Levanta las **imágenes oficiales** GLPI
-11.0.13 (puerto 8011) y 12.0.2 (puerto 8012), MySQL 8.4 y un Samba AD DC con cuentas de prueba, y
+11.0.13 (puerto 8011) y 12.0.2 (puerto 8012), MariaDB 11.8.x (como el despliegue real) y un Samba AD DC
+fijado por digest SHA-256 con cuentas de prueba, y
 comprueba en cada GLPI: instalación, simulación, envío real (cola, alertas, etiquetas, log de PHP),
 anti-duplicados, ejecución por web y por el worker CLI de la imagen, desinstalación y reinstalación.
 Sale con código distinto de 0 si algo falla y elimina el entorno al terminar (`KEEP=1` para conservarlo).
