@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="90 45 460 460" width="460" height="460" role="img" aria-labelledby="title">
+  <title id="title">LDAP password reminder</title>
+  <!-- Paleta estilo Teclib: azul marino #2f3f64, lavanda #bcc3dc, amarillo #fec95c, blanco -->
+
+  <!-- Sombra desplazada del cuerpo del candado -->
+  <rect x="110" y="230" width="300" height="230" rx="24" fill="#2f3f64"/>
+
+  <!-- Arco del candado (banda con contorno) -->
+  <path d="M190 240 V170 a80 80 0 0 1 160 0 V240" fill="none" stroke="#2f3f64" stroke-width="48"/>
+  <path d="M190 240 V170 a80 80 0 0 1 160 0 V240" fill="none" stroke="#bcc3dc" stroke-width="28"/>
+
+  <!-- Cuerpo del candado -->
+  <rect x="130" y="210" width="300" height="230" rx="24" fill="#ffffff" stroke="#2f3f64" stroke-width="10"/>
+
+  <!-- Campo de contraseña -->
+  <rect x="160" y="242" width="200" height="52" rx="16" fill="#bcc3dc"/>
+  <g fill="#2f3f64">
+    <circle cx="192" cy="268" r="9"/>
+    <circle cx="228" cy="268" r="9"/>
+    <circle cx="264" cy="268" r="9"/>
+    <circle cx="300" cy="268" r="9"/>
+  </g>
+
+  <!-- Bocallave -->
+  <circle cx="215" cy="358" r="20" fill="#2f3f64"/>
+  <path d="M206 366 L199 406 H231 L224 366 Z" fill="#2f3f64" stroke="#2f3f64" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- Sobre: aviso por correo -->
+  <g transform="rotate(-12 455 115)">
+    <rect x="395" y="75" width="120" height="80" rx="12" fill="#bcc3dc" stroke="#2f3f64" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M403 84 L455 124 L507 84" fill="none" stroke="#2f3f64" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Reloj: cuenta atrás hasta la caducidad -->
+  <circle cx="420" cy="396" r="92" fill="#fec95c" stroke="#2f3f64" stroke-width="10"/>
+  <circle cx="420" cy="396" r="64" fill="#ffffff" stroke="#2f3f64" stroke-width="8"/>
+  <!-- Tramo restante -->
+  <path d="M420 396 V340 A56 56 0 0 1 468.5 424 Z" fill="#bcc3dc"/>
+  <!-- Marcas -->
+  <path d="M420 340 v10 M476 396 h-10 M420 452 v-10 M364 396 h10" stroke="#2f3f64" stroke-width="7" stroke-linecap="round"/>
+  <!-- Agujas -->
+  <path d="M420 396 V356 M420 396 L448 412" fill="none" stroke="#2f3f64" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="420" cy="396" r="9" fill="#2f3f64"/>
+</svg>
