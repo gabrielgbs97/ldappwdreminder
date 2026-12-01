@@ -1,40 +1,40 @@
 # Changelog
 
-Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen
-[Versionado Semántico](https://semver.org/lang/es/).
+Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/).
 
 ## [1.0.0] - 2026-12-01
 
-Primera versión.
+Initial version.
 
-### Añadido
+### Added
 
-- Acción automática diaria que lee el Active Directory con búsqueda paginada y el atributo
-  `msDS-UserPasswordExpiryTimeComputed` (ya aplica la política del dominio y las Fine-Grained Password
-  Policies) y avisa a las cuentas con `0 <= días restantes < ventana`. La ventana es el parámetro de la
-  tarea (7 por defecto).
-- Evento de notificación `ldapUserPwdExpiresReminder` lanzado sobre el propio `User` de GLPI, con las
-  etiquetas `##user.ldap.password.expiration.date##`, `##user.ldap.password.days_left##` y
+- Daily automatic action that reads Active Directory with a paged search and the
+  `msDS-UserPasswordExpiryTimeComputed` attribute (which already applies the domain policy and
+  Fine-Grained Password Policies) and warns accounts with `0 <= days left < window`. The window is the
+  task parameter (7 by default).
+- Notification event `ldapUserPwdExpiresReminder` raised on the GLPI `User` itself, with the tags
+  `##user.ldap.password.expiration.date##`, `##user.ldap.password.days_left##` and
   `##user.ldap.login##`.
-- Reutiliza la configuración y la conexión del directorio LDAP de GLPI (`AuthLDAP`), incluidos TLS y
-  réplicas.
-- Un aviso como máximo por usuario y día; modo opcional que avisa solo en umbrales (por ejemplo
-  14, 7, 3 y 1 días).
-- Página de configuración: directorio LDAP, ventana de días, modo simulación (activo por defecto), usuario
-  de prueba, máximo de avisos por ejecución y umbrales.
-- Plantilla de notificación en catalán, castellano e inglés, con los colores del tema de GLPI en uso; se
-  crea junto a una notificación **inactiva**, y un botón la regenera con el tema actual sin pisar una
-  plantilla editada a mano.
-- Tarea registrada en modo externo (CLI), compatible con el worker de las imágenes oficiales de GLPI;
-  también funciona desde el cron web.
-- Compatible con GLPI 11.0.x y 12.0.x y PHP 8.2 o superior. Traducciones `ca_ES` y `es_ES`.
-- Tests unitarios (PHPUnit), análisis estático (PHPStan nivel 8 contra GLPI 11.0.13 y 12.0.2) y pruebas de
-  extremo a extremo con las imágenes oficiales de GLPI y un Samba AD.
+- Reuses the settings and connection of the GLPI LDAP directory (`AuthLDAP`), including TLS and
+  replicas.
+- At most one notice per user and day; optional mode that warns only at thresholds (for example
+  14, 7, 3 and 1 days).
+- Settings page: LDAP directory, window in days, simulation mode (on by default), test login,
+  maximum notices per run and thresholds.
+- Notification template in Catalan, Spanish and English, using the colors of the GLPI theme in use; it
+  is created together with an **inactive** notification, and a button regenerates it with the current
+  theme without overwriting a hand-edited template.
+- Task registered in external (CLI) mode, compatible with the worker of the official GLPI images;
+  it also works from the web cron.
+- Compatible with GLPI 11.0.x and 12.0.x and PHP 8.2 or later. `ca_ES` and `es_ES` translations.
+- Unit tests (PHPUnit), static analysis (PHPStan level 8 against GLPI 11.0.13 and 12.0.2) and
+  end-to-end tests with the official GLPI images and a Samba AD.
 
-### Notas
+### Notes
 
-- Sin verificar todavía contra un Active Directory de Windows (solo Samba), ni con LDAPS ni STARTTLS.
-- Al desinstalar se borran la tarea, las alertas y la configuración; la notificación y la plantilla se
-  conservan.
+- Not yet verified against a Windows Active Directory (Samba only), nor with LDAPS or STARTTLS.
+- Uninstalling removes the task, the alerts and the settings; the notification and the template are
+  kept.
 
 [1.0.0]: https://github.com/gabrielgbs97/ldappwdreminder/releases/tag/v1.0.0
