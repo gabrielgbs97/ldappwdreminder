@@ -33,7 +33,6 @@ Initial version.
 
 ### Notes
 
-- Not yet verified against a Windows Active Directory (Samba only), nor with LDAPS or STARTTLS.
 - Uninstalling removes the task, the alerts and the settings; the notification and the template are
   kept.
 

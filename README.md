@@ -19,20 +19,6 @@ inside the warning window, raises the notification event `ldapUserPwdExpiresRemi
 |---|---|
 | ![Settings page](assets/screenshots/settings.png) | ![Password expiration email](assets/screenshots/email.png) |
 
-## How expiration is computed
-
-The plugin reads `msDS-UserPasswordExpiryTimeComputed` from AD, which already applies the domain
-policy and any Fine-Grained Password Policy, and converts it from FILETIME to a Unix timestamp. LDAP
-filter: enabled accounts without "password never expires".
-
-- `0` (must change now) and `0x7FFFFFFFFFFFFFFF` (never expires) are ignored.
-- Accounts that have already expired are ignored.
-- A user is warned when `0 <= daysLeft < window` (whole days, like `TimeSpan.Days`).
-
-The GLPI user is looked up by `name = sAMAccountName`, `authtype = LDAP`, `auths_id = directory`,
-active and not deleted. If it does not exist or has no email in GLPI, nothing is sent and the task
-log counts it. GLPI resolves the address from the user's default email.
-
 ## Installation
 
 1. Copy the folder to `plugins/ldappwdreminder` (the folder must have that name), or use the zip.
@@ -64,29 +50,32 @@ database's `UNIX_TIMESTAMP()`, not PHP's time zone, which can differ between web
 
 ### Recommended rollout
 
-1. Leave **simulation mode** on. Run the task by hand and check its log in
-   *Setup › Automatic actions*:
+1. Leave **Simulation mode** on and run the task by hand. The log (*Setup › Automatic actions*) lists
+   the accounts that would be notified, and nothing is sent:
    ```
    php front/cron.php --force ldapUserPwdExpiresReminder
    ```
 2. Review and **activate the notification** "LDAP password expiration reminder"
    (*Setup › Notifications*), and email in *Setup › Notifications › Configuration*.
-3. Test the email with a single account: fill in *Test login* with your own, set a **large window**
-   (for example 90) so that account falls inside it, switch simulation off and run the task. Only
-   that account is notified; the email shows up in *Administration › Notification queue*.
-4. Empty *Test login*, leave the window you want (default 7) and run normally. Note that the test
-   notice **is** recorded in `glpi_alerts`, so that account will not get another one the same day.
+3. Test with a single account (your own, for instance):
+   1. Set **Test login** to its `sAMAccountName`. Only that account is processed.
+   2. Increase **Window (days)** (for example to 90) to force a notice: an account is notified only
+      when `0 <= days left < window`, so the window must be larger than the days left on that
+      account's password.
+   3. Switch **Simulation mode** off and run the task. The notice is really sent to that account only,
+      and shows up in *Administration › Notification queue*.
+4. Go to production: empty **Test login**, set **Window (days)** back to the value you want (default
+   7) and leave **Simulation mode** off. The test notice **is** recorded in `glpi_alerts`, so that
+   account will not get another one the same day.
 
-If the notification is inactive and the task is not simulating, it stops with a clear error instead
-of walking the AD for nothing.
+If the notification is inactive and **Simulation mode** is off, the task stops with a clear error
+instead of walking the AD for nothing.
 
 ## Notification template
 
 A template is created in Catalan, Spanish and English (the default row uses the instance language if
 there is text for it, English otherwise). Its look follows GLPI's cards and it **takes its colors from
-the GLPI theme in use**: the accent comes from `--tblr-primary-rgb` and the top bar from
-`--glpi-mainmenu-bg` of the theme, with white or dark text depending on contrast. Emails are always
-drawn on a light background, even with a dark theme.
+the GLPI theme in use**.
 
 Emails cannot use CSS variables and GLPI offers no API with the resolved colors, so they are resolved
 to hex when the template is generated. If you change the theme, the settings page has a **Regenerate
@@ -107,32 +96,6 @@ list**, but they are substituted all the same:
 
 The recipient is the user themselves (`Notification::USER`), as with `passwordexpires`.
 
-## Running it: web, CLI and containers
-
-GLPI launches only **external-mode** tasks from the CLI (`php front/cron.php`), and only
-**internal-mode** tasks from the web (with page traffic). The plugin registers the task in
-**external (CLI) mode**, like the equivalent core task (`passwordexpiration`).
-
-This was measured on the official images `ghcr.io/glpi-project/glpi:11.0.13` and `:12.0.2`: their
-`glpi-cron` process launches external tasks every minute as `www-data`, and the image does **not**
-define `GLPI_SYSTEM_CRON`. An internal-mode task is **not** run by that worker (tested over two
-cycles), only by web traffic. With external mode it runs in under a minute.
-
-If your instance has **no CLI cron** (neither an image worker nor a system cron), switch the task to
-*GLPI mode* in *Setup › Automatic actions*. `allowmode` includes both, and
-`php front/cron.php --force ldapUserPwdExpiresReminder` always works.
-
-Things to check in a container:
-
-- **`ext-ldap` in PHP-CLI and in the web server**: `php -m | grep ldap`. The official image has it
-  (PHP 8.5.13 in both). The plugin requirement is only checked in the web context.
-- **LDAPS**: the CA must be visible to the CLI process. A variable like `LDAPTLS_CACERT` defined only
-  in the FPM pool does not reach the cron.
-- **User**: run the cron as the web server user. GLPI rejects root unless `--allow-superuser`, and a
-  log file created by root stops being writable by the web server.
-- **Mail queue**: the plugin only *queues* the notices. The core automatic action
-  `queuednotification` sends them, and email must be enabled in *Setup › Notifications*.
-
 ## LDAP permissions
 
 The read account (the directory's `rootdn` in GLPI) must be able to read
@@ -141,9 +104,11 @@ applicable policy (domain or FGPP).
 
 Verified against **Samba AD DC** (test environment): the `Administrator` account gets it with the
 domain policy, with a 30-day FGPP (PSO), `0` for "change at next logon" and `9223372036854775807` for
-"never expires". **It has not been verified against a Windows Active Directory**: if it came back
-empty for every account there, first check that account's read permissions on the user objects. You
-can see it in the first simulated run (the log counts the "no expiry" accounts).
+"never expires".
+
+If the attribute came back empty for every account, first check that account's read permissions on
+the user objects. You can see it in the first simulated run (the log counts the "no expiry"
+accounts).
 
 ## Development
 
@@ -227,7 +192,9 @@ tests/e2e/down.sh        # removes everything
 Web login: `glpi` / `glpi`, choosing *GLPI internal database* as the source.
 
 The differences between GLPI 11 and 12 found during development are in
-[docs/DIFERENCIAS-11-12.md](docs/DIFERENCIAS-11-12.md) (in Spanish).
+[docs/GLPI-11-vs-12.md](docs/GLPI-11-vs-12.md).
+How the expiration is computed, how users are matched and how the task runs (web, CLI and
+containers) is in [docs/INTERNALS.md](docs/INTERNALS.md).
 
 Translations are in `locales/` (`.po`; the `.mo` files are compiled when packaging). To recompile by
 hand: `msgfmt -o locales/ca_ES.mo locales/ca_ES.po`.

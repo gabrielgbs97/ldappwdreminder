@@ -20,20 +20,6 @@ sobre el `User` de GLPI. El correo se gestiona con las notificaciones y plantill
 |---|---|
 | ![Página de configuración](assets/screenshots/settings.png) | ![Correo de aviso de caducidad](assets/screenshots/email.png) |
 
-## Cómo calcula la caducidad
-
-Lee del AD el atributo `msDS-UserPasswordExpiryTimeComputed`, que ya aplica la política del dominio y
-las *Fine-Grained Password Policy*, y lo convierte de FILETIME a timestamp Unix. Filtro LDAP: cuentas
-habilitadas y sin «la contraseña nunca caduca».
-
-- `0` (debe cambiarla ya) y `0x7FFFFFFFFFFFFFFF` (no caduca) se ignoran.
-- Las ya caducadas se ignoran.
-- Se avisa si `0 <= díasRestantes < ventana` (días completos, como `TimeSpan.Days`).
-
-El usuario de GLPI se busca por `name = sAMAccountName`, `authtype = LDAP`, `auths_id = directorio`,
-activo y no borrado. Si no existe o no tiene correo en GLPI, no se envía y se anota en el log de la
-tarea con un contador. El correo lo resuelve GLPI con el email por defecto del usuario.
-
 ## Instalación
 
 1. Copiar la carpeta a `plugins/ldappwdreminder` (el nombre de la carpeta debe ser ese).
@@ -64,31 +50,32 @@ base de datos, no con la zona horaria de PHP, que puede diferir entre web y CLI.
 
 ### Puesta en marcha recomendada
 
-1. Dejar el **modo simulación** activo. Ejecutar la tarea a mano y revisar su log en
-   *Configurar › Acciones automáticas*:
+1. Dejar el **Modo simulación** activo y ejecutar la tarea a mano. El log
+   (*Configurar › Acciones automáticas*) lista las cuentas que se avisarían, y no se envía nada:
    ```
    php front/cron.php --force ldapUserPwdExpiresReminder
    ```
 2. Revisar y **activar la notificación** «LDAP password expiration reminder»
    (*Configurar › Notificaciones*) y los correos en *Configurar › Notificaciones › Configuración*.
-3. Probar el correo con una sola cuenta: rellenar *Usuario de prueba* con la propia, poner una
-   **ventana grande** (por ejemplo 90) para que esa cuenta entre, desactivar el modo simulación y
-   ejecutar la tarea. Solo se avisa a esa cuenta; el correo aparece en
-   *Administración › Cola de notificaciones*.
-4. Vaciar *Usuario de prueba*, dejar la ventana que corresponda (por defecto 7) y ejecutar con
-   normalidad. Ojo: el aviso de prueba **sí** queda registrado en `glpi_alerts`, así que esa cuenta no
-   recibirá otro el mismo día.
+3. Probar con una sola cuenta (la propia, por ejemplo):
+   1. Rellenar **Usuario de prueba** con su `sAMAccountName`. Solo se procesa esa cuenta.
+   2. Aumentar **Ventana (días)** (por ejemplo a 90) para forzar un aviso: una cuenta solo se avisa
+      cuando `0 <= días restantes < ventana`, así que la ventana debe ser mayor que los días que le
+      quedan a la contraseña de esa cuenta.
+   3. Desactivar el **Modo simulación** y ejecutar la tarea. El aviso se envía de verdad solo a esa
+      cuenta, y aparece en *Administración › Cola de notificaciones*.
+4. Pasar a producción: vaciar **Usuario de prueba**, dejar **Ventana (días)** en el valor que
+   corresponda (por defecto 7) y el **Modo simulación** desactivado. El aviso de prueba **sí** queda
+   registrado en `glpi_alerts`, así que esa cuenta no recibirá otro el mismo día.
 
-Si la notificación está inactiva y no se está simulando, la tarea se detiene con un error claro en
-lugar de recorrer el AD para nada.
+Si la notificación está inactiva y el **Modo simulación** está desactivado, la tarea se detiene con un
+error claro en lugar de recorrer el AD para nada.
 
 ## Plantilla de notificación
 
 Se crea una plantilla en catalán, castellano e inglés (la fila por defecto usa el idioma de la
 instancia si hay texto para él, y si no inglés). Su aspecto sigue el de las tarjetas de GLPI y **toma
-los colores del tema de GLPI en uso**: el acento sale de `--tblr-primary-rgb` y la barra superior de
-`--glpi-mainmenu-bg` del tema, con texto blanco u oscuro según el contraste. Los correos siempre se
-dibujan sobre fondo claro, aunque el tema sea oscuro.
+los colores del tema de GLPI en uso**.
 
 Los correos no admiten variables CSS y GLPI no ofrece una API con los colores resueltos, así que se
 resuelven a hex al generar la plantilla. Si se cambia de tema, en la página de configuración está el
@@ -109,32 +96,6 @@ del editor**, pero se sustituyen igualmente:
 
 El destinatario es el propio usuario (`Notification::USER`), igual que `passwordexpires`.
 
-## Ejecución: web, CLI y contenedores
-
-GLPI lanza por CLI (`php front/cron.php`) solo las tareas de **modo externo**, y por web (con el
-tráfico de páginas) solo las de **modo interno**. El plugin registra la tarea en **modo externo (CLI)**,
-como la tarea equivalente del núcleo (`passwordexpiration`).
-
-Esto se midió en las imágenes oficiales `ghcr.io/glpi-project/glpi:11.0.13` y `:12.0.2`: su proceso
-`glpi-cron` lanza cada minuto las tareas externas como `www-data`, y la imagen **no** define
-`GLPI_SYSTEM_CRON`. Una tarea en modo interno **no** la ejecuta ese worker (probado durante dos ciclos),
-solo el tráfico web. Con modo externo la lanza en menos de un minuto.
-
-Si su instancia **no tiene cron por CLI** (ni worker de imagen ni cron del sistema), cambie la tarea a
-*modo GLPI* en *Configurar › Acciones automáticas*. `allowmode` incluye ambos y
-`php front/cron.php --force ldapUserPwdExpiresReminder` funciona siempre.
-
-Puntos a comprobar en un contenedor:
-
-- **`ext-ldap` en PHP-CLI y en el servidor web**: `php -m | grep ldap`. La imagen oficial lo trae (PHP
-  8.5.13 en ambas). El requisito del plugin solo se valida en el contexto web.
-- **LDAPS**: la CA debe ser visible para el proceso CLI. Una variable como `LDAPTLS_CACERT` definida
-  solo en el pool de FPM no llega al cron.
-- **Usuario**: ejecutar el cron con el usuario del servidor web. GLPI rechaza root salvo
-  `--allow-superuser`, y un log creado por root deja de ser escribible por el servidor web.
-- **Cola de correo**: el plugin solo *encola* los avisos. La acción automática del núcleo
-  `queuednotification` los envía, y deben estar activados los correos en *Configurar › Notificaciones*.
-
 ## Permisos LDAP
 
 La cuenta de lectura (`rootdn` del directorio en GLPI) debe poder leer `msDS-UserPasswordExpiryTimeComputed`.
@@ -142,10 +103,11 @@ Es un atributo calculado por AD a partir de `pwdLastSet` y la política aplicabl
 
 Verificado contra **Samba AD DC** (entorno de pruebas): lo devuelve la cuenta `Administrator`, con la
 política del dominio, con una FGPP (PSO) de 30 días, `0` para «cambiar al próximo inicio» y
-`9223372036854775807` para «no caduca». **No está verificado contra un Active Directory de Windows**:
-si allí llegara vacío para todas las cuentas, lo primero que hay que revisar son los permisos de
-lectura de esa cuenta sobre los objetos de usuario. Se ve en la primera ejecución en simulación (el log
-cuenta las cuentas «sin caducidad»).
+`9223372036854775807` para «no caduca».
+
+Si el atributo llegara vacío para todas las cuentas, lo primero que hay que revisar son los permisos
+de lectura de esa cuenta sobre los objetos de usuario. Se ve en la primera ejecución en simulación
+(el log cuenta las cuentas «sin caducidad»).
 
 ## Desarrollo
 
@@ -229,7 +191,9 @@ tests/e2e/down.sh        # elimina todo
 Login web: `glpi` / `glpi` eligiendo *Base de datos interna de GLPI* como origen.
 
 Las diferencias entre GLPI 11 y 12 encontradas durante el desarrollo están en
-[docs/DIFERENCIAS-11-12.md](docs/DIFERENCIAS-11-12.md).
+[docs/GLPI-11-vs-12.md](docs/GLPI-11-vs-12.md) (en inglés).
+Cómo se calcula la caducidad, cómo se localizan los usuarios y cómo se ejecuta la tarea (web, CLI y
+contenedores) está en [docs/INTERNALS.md](docs/INTERNALS.md) (en inglés).
 
 Las traducciones están en `locales/` (`.po`; los `.mo` se compilan al empaquetar). Para recompilar a
 mano: `msgfmt -o locales/ca_ES.mo locales/ca_ES.po`.
