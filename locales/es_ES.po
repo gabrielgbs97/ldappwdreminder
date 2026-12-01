@@ -1,0 +1,87 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ldappwdreminder 1.0.0\n"
+"Language: es_ES\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "LDAP password reminder"
+msgstr "Aviso de caducidad de contraseña LDAP"
+
+msgid "LDAP password expiration reminder"
+msgstr "Aviso de caducidad de la contraseña LDAP"
+
+msgid "Remind LDAP users that their password is about to expire"
+msgstr "Avisar a los usuarios LDAP de que su contraseña está a punto de caducar"
+
+msgid "Days before expiration to start warning"
+msgstr "Días antes de la caducidad para empezar a avisar"
+
+msgid "Configuration saved"
+msgstr "Configuración guardada"
+
+msgid "Simulation mode is ON: nothing is sent, the task only writes its log."
+msgstr "El modo simulación está activado: no se envía nada, la tarea solo escribe su registro."
+
+msgid "The window must be the largest threshold plus 1 (days left < window), otherwise the largest threshold fires one day late."
+msgstr "La ventana debe ser el umbral mayor más 1 (días restantes < ventana); si no, el umbral mayor se activa un día tarde."
+
+msgid "The automatic action is not registered. Reinstall the plugin."
+msgstr "La acción automática no está registrada. Reinstale el plugin."
+
+msgid "LDAP directory"
+msgstr "Directorio LDAP"
+
+msgid "Default LDAP directory"
+msgstr "Directorio LDAP por defecto"
+
+msgid "Warning window (days)"
+msgstr "Ventana de aviso (días)"
+
+msgid "Users are warned when 0 <= days left < window."
+msgstr "Se avisa a los usuarios cuando 0 <= días restantes < ventana."
+
+msgid "Simulation mode (log only, no notifications)"
+msgstr "Modo simulación (solo registro, sin notificaciones)"
+
+msgid "Test login (only this sAMAccountName)"
+msgstr "Usuario de prueba (solo este sAMAccountName)"
+
+msgid "Leave empty to process every account."
+msgstr "Déjelo vacío para procesar todas las cuentas."
+
+msgid "Maximum notices per run"
+msgstr "Máximo de avisos por ejecución"
+
+msgid "0 = unlimited."
+msgstr "0 = sin límite."
+
+msgid "Warn only at thresholds instead of every day"
+msgstr "Avisar solo en los umbrales en lugar de cada día"
+
+msgid "Thresholds (days, comma separated)"
+msgstr "Umbrales (días, separados por comas)"
+
+msgid "Template regenerated with the current GLPI theme colors"
+msgstr "Plantilla regenerada con los colores del tema actual de GLPI"
+
+msgid "The template has been edited and was not changed. Tick the overwrite box to replace it."
+msgstr "La plantilla se ha editado y no se ha cambiado. Marque la casilla de sobrescribir para sustituirla."
+
+msgid "The notification template was not found."
+msgstr "No se ha encontrado la plantilla de notificación."
+
+msgid "Notification template"
+msgstr "Plantilla de notificación"
+
+msgid "The default template takes its colors from the GLPI theme in use. Regenerate it after changing the theme."
+msgstr "La plantilla por defecto toma los colores del tema de GLPI en uso. Regénerela después de cambiar el tema."
+
+msgid "Overwrite even if the template has been edited"
+msgstr "Sobrescribir aunque se haya editado la plantilla"
+
+msgid "Regenerate template with the current theme"
+msgstr "Regenerar la plantilla con el tema actual"
+

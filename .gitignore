@@ -1,0 +1,30 @@
+# --- Artefactos de construcción (tools/package.sh, tests/e2e/run.sh) -------------------------------
+/dist/
+# Paquetes y sus sumas de comprobación, estén donde estén.
+*.zip
+*.sha256
+
+# --- Herramientas descargadas y cachés (tools/fetch-tools.sh, tools/phpstan.sh) --------------------
+# phpunit.phar, phpstan.phar y el src/ de GLPI 11 y 12 contra el que analiza PHPStan.
+/.cache/
+/.phpunit.cache/
+/.phpunit.result.cache
+
+# --- Dependencias: el plugin no usa Composer. Por si alguien lo ejecuta en local. -------------------
+/vendor/
+
+# --- Logs y temporales ----------------------------------------------------------------------------
+*.log
+*.tmp
+
+# --- Sistema operativo y editores -----------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.swp
+*~
+
+# --- Claude Code: configuración local de cada persona ---------------------------------------------
+.claude/settings.local.json

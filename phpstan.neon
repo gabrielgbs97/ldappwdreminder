@@ -1,0 +1,15 @@
+# Análisis estático del plugin contra el código REAL de GLPI (tools/phpstan.sh descarga el fuente de
+# cada versión y exporta GLPI_SRC). Así PHPStan detecta usos de API que no existan en una de las
+# versiones soportadas.
+parameters:
+    level: 8
+    paths:
+        - src
+        - front
+        - setup.php
+        - hook.php
+    tmpDir: /tmp/phpstan
+    bootstrapFiles:
+        - tests/phpstan-bootstrap.php
+    scanDirectories:
+        - %env.GLPI_SRC%
