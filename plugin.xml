@@ -93,4 +93,8 @@ Compatible amb GLPI 11.0.x i 12.0.x, PHP 8.2 o superior, i requereix l'extensió
             <tag>notificacions</tag>
         </ca>
     </tags>
+    <screenshots>
+        <screenshot>https://raw.githubusercontent.com/gabrielgbs97/ldappwdreminder/main/assets/screenshots/settings.png</screenshot>
+        <screenshot>https://raw.githubusercontent.com/gabrielgbs97/ldappwdreminder/main/assets/screenshots/email.png</screenshot>
+    </screenshots>
 </root>

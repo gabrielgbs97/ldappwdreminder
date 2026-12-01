@@ -14,6 +14,12 @@ sobre el `User` de GLPI. El correo se gestiona con las notificaciones y plantill
 - PHP **8.2** o superior. Extensión `ldap` obligatoria.
 - Sin dependencias Composer propias.
 
+## Capturas
+
+| Página de configuración | Correo recibido |
+|---|---|
+| ![Página de configuración](assets/screenshots/settings.png) | ![Correo de aviso de caducidad](assets/screenshots/email.png) |
+
 ## Cómo calcula la caducidad
 
 Lee del AD el atributo `msDS-UserPasswordExpiryTimeComputed`, que ya aplica la política del dominio y

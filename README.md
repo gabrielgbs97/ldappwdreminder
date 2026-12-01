@@ -13,6 +13,12 @@ inside the warning window, raises the notification event `ldapUserPwdExpiresRemi
 - PHP **8.2** or later. The `ldap` extension is required.
 - No Composer dependencies of its own.
 
+## Screenshots
+
+| Settings page | Email received |
+|---|---|
+| ![Settings page](assets/screenshots/settings.png) | ![Password expiration email](assets/screenshots/email.png) |
+
 ## How expiration is computed
 
 The plugin reads `msDS-UserPasswordExpiryTimeComputed` from AD, which already applies the domain
